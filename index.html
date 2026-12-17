@@ -2,8 +2,8 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ASCII Christmas Tree Show V2.1.1</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>ASCII Christmas Tree Show V2.3.9</title>
   <style>
     * {
       box-sizing: border-box;
@@ -19,294 +19,585 @@
       align-items: center;
       justify-content: center;
       min-height: 100vh;
+      min-height: 100dvh;
       overflow: hidden;
       user-select: none;
     }
-    .hud {
+
+    /* 上方橫幅與官網 QR Code 並排容器 */
+    .top-hud {
       position: fixed;
-      top: 14px;
-      left: 18px;
-      font-size: 12px;
-      line-height: 1.55;
-      color: #9ca3af;
-      text-shadow: 0 1px 2px #000;
-      z-index: 10;
-    }
-    .hud strong {
-      color: #f9fafb;
-    }
-    .controls {
-      margin-top: 6px;
+      left: 50%;
+      top: 3.8%;
+      transform: translateX(-50%);
+      z-index: 15;
       display: flex;
+      flex-direction: row;
       align-items: center;
-      gap: 8px;
-      pointer-events: auto;
-    }
-    button {
-      background: #1f2937;
-      color: #f9fafb;
-      border: 1px solid #374151;
-      border-radius: 4px;
-      padding: 2px 8px;
-      font-family: inherit;
-      font-size: 11px;
-      cursor: pointer;
-    }
-    button:hover {
-      background: #374151;
-    }
-    input[type="range"] {
-      width: 110px;
-      accent-color: #22c55e;
-      cursor: pointer;
+      justify-content: center;
+      gap: 12px;
+      max-width: calc(100vw - 28px);
+      pointer-events: none;
     }
 
     .greeting-card {
-      position: fixed;
-      left: 50%;
-      top: 10.5%;
-      transform: translate(-50%, -14px) scale(0.96);
-      z-index: 12;
-      width: min(760px, calc(100vw - 48px));
+      position: relative;
+      width: min(680px, calc(100vw - 48px));
       box-sizing: border-box;
-      padding: 18px 28px 20px;
+      padding: 16px 34px 18px;
       border: 1px solid rgba(253, 224, 71, 0.88);
       border-radius: 12px;
-      background: rgba(4, 8, 15, 0.88);
-      box-shadow: 0 0 28px rgba(253, 224, 71, 0.18), inset 0 0 22px rgba(103, 232, 249, 0.05);
+      background: rgba(4, 8, 15, 0.90);
+      backdrop-filter: blur(5px);
+      box-shadow: 0 0 28px rgba(253, 224, 71, 0.20), inset 0 0 22px rgba(103, 232, 249, 0.06);
       text-align: center;
       pointer-events: none;
       opacity: 0;
       visibility: hidden;
-      transition: opacity 520ms ease, transform 520ms ease, visibility 0s linear 520ms;
+      transform: translateY(-14px) scale(0.96);
+      transition: opacity 480ms ease, transform 480ms ease, padding 420ms ease, width 420ms ease, visibility 0s linear 480ms;
     }
     .greeting-card.is-visible {
       opacity: 1;
       visibility: visible;
-      transform: translate(-50%, 0) scale(1);
-      transition: opacity 520ms ease, transform 520ms ease;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+      transition: opacity 480ms ease, transform 480ms ease, padding 420ms ease, width 420ms ease;
+    }
+    .greeting-card.is-dismissed {
+      display: none;
+    }
+    /* 第三幕俯視排列出 SINTEK-SG 時：精簡為節慶副標橫幅，右側並排官網 QR Code */
+    .greeting-card.is-compact {
+      width: auto;
+      min-width: 280px;
+      max-width: min(460px, calc(100vw - 140px));
+      padding: 10px 32px 11px 22px;
+      border-color: rgba(103, 232, 249, 0.55);
+      background: rgba(4, 8, 15, 0.84);
+    }
+    .greeting-card.is-compact .greeting-company,
+    .greeting-card.is-compact .greeting-brand {
+      display: none;
+    }
+    .greeting-card.is-compact .greeting-main {
+      margin-top: 0;
+      font-size: clamp(18px, 2.0vw, 27px);
+    }
+    .greeting-card.is-compact .greeting-year {
+      margin-top: 3px;
+      font-size: clamp(13px, 1.3vw, 17px);
+    }
+
+    /* 高對比可掃描官網 QR Code 小卡 */
+    .qr-card {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 6px 7px 5px;
+      border-radius: 10px;
+      border: 1px solid rgba(103, 232, 249, 0.65);
+      background: rgba(4, 8, 15, 0.90);
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.22);
+      text-decoration: none;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(-10px) scale(0.95);
+      transition: opacity 480ms ease, transform 480ms ease, border-color 200ms ease;
+    }
+    .qr-card.is-visible {
+      display: flex;
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+    }
+    .qr-card:hover {
+      border-color: #fde047;
+    }
+    .qr-frame {
+      background: #ffffff;
+      padding: 3px;
+      border-radius: 4px;
+      line-height: 0;
+    }
+    .qr-svg {
+      display: block;
+      width: 66px;
+      height: 66px;
+    }
+    .qr-label {
+      color: #67e8f9;
+      font: 700 8.5px/1 Arial, sans-serif;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    .greeting-close {
+      position: absolute;
+      top: 6px;
+      right: 8px;
+      min-height: 26px;
+      width: 26px;
+      padding: 0;
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.85);
+      color: #cbd5e1;
+      font-family: inherit;
+      font-size: 15px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .greeting-close:hover {
+      background: #334155;
+      color: #ffffff;
     }
     .greeting-company {
       color: #fde047;
       font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif;
-      font-size: clamp(20px, 2.2vw, 34px);
+      font-size: clamp(19px, 2.1vw, 31px);
       font-weight: 700;
       letter-spacing: 0.10em;
-      line-height: 1.35;
+      line-height: 1.32;
     }
     .greeting-brand {
-      margin-top: 4px;
+      margin-top: 3px;
       color: #67e8f9;
-      font: 700 clamp(18px, 1.8vw, 28px)/1.25 Arial, sans-serif;
-      letter-spacing: 0.24em;
+      font: 700 clamp(16px, 1.6vw, 24px)/1.25 Arial, sans-serif;
+      letter-spacing: 0.22em;
     }
     .greeting-main {
-      margin-top: 10px;
+      margin-top: 8px;
       color: #f8fafc;
-      font: 800 clamp(24px, 3vw, 46px)/1.15 Arial, sans-serif;
+      font: 800 clamp(22px, 2.7vw, 40px)/1.15 Arial, sans-serif;
       letter-spacing: 0.08em;
       text-shadow: 0 0 12px rgba(248, 250, 252, 0.35);
     }
     .greeting-year {
-      margin-top: 7px;
+      margin-top: 5px;
       color: #fda4af;
-      font: 700 clamp(17px, 1.8vw, 27px)/1.2 Arial, sans-serif;
+      font: 700 clamp(16px, 1.6vw, 24px)/1.2 Arial, sans-serif;
       letter-spacing: 0.12em;
     }
-    @media (max-width: 640px) {
-      .greeting-card { top: 13%; padding: 14px 16px 16px; }
-      .greeting-company { letter-spacing: 0.04em; }
-      .greeting-main, .greeting-year { letter-spacing: 0.04em; }
+
+
+    /* V2.3.9：移除祝詞卡；QR Code 固定右上；CODE 維持底部 */
+    .top-hud.qr-only {
+      left: auto;
+      right: max(18px, env(safe-area-inset-right));
+      top: max(16px, env(safe-area-inset-top));
+      transform: none;
+      width: auto;
+      max-width: none;
+      pointer-events: auto;
     }
+    .top-hud.qr-only .qr-card {
+      display: flex;
+      opacity: 1;
+      pointer-events: auto;
+      transform: none;
+    }
+    .greeting-card, .greeting-close { display: none !important; }
+    @media (max-width: 900px) {
+      .top-hud.qr-only { right: max(10px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); }
+    }
+    @media (max-height: 500px) and (orientation: landscape) {
+      .top-hud.qr-only { right: max(7px, env(safe-area-inset-right)); top: max(7px, env(safe-area-inset-top)); }
+    }
+
+
+    /* V2.3.9：底層科技 CODE STREAM，不顯示地址或偵錯資訊 */
+    .tech-code-panel {
+      position: fixed;
+      left: 50%;
+      bottom: max(8px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      z-index: 13;
+      width: min(980px, 78vw);
+      height: 94px;
+      padding: 19px 16px 8px;
+      overflow: hidden;
+      border: 1px solid rgba(34, 211, 238, 0.42);
+      border-radius: 9px;
+      background: rgba(3, 10, 18, 0.78);
+      box-shadow: 0 0 22px rgba(8, 145, 178, 0.14), inset 0 0 18px rgba(15, 23, 42, 0.64);
+      color: #67e8f9;
+      font: 500 11px/1.35 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      letter-spacing: .025em;
+      pointer-events: none;
+      opacity: .38;
+      transition: opacity 600ms ease, border-color 600ms ease, box-shadow 600ms ease;
+    }
+    .tech-code-panel::before {
+      content: "LIVE SOURCE / JAVASCRIPT";
+      position: absolute;
+      left: 16px;
+      top: 5px;
+      color: #22d3ee;
+      font-size: 8px;
+      letter-spacing: .16em;
+      opacity: .78;
+    }
+    .tech-code-panel.is-active {
+      opacity: .78;
+      border-color: rgba(34, 211, 238, 0.62);
+      box-shadow: 0 0 28px rgba(8, 145, 178, 0.23), inset 0 0 20px rgba(15, 23, 42, 0.72);
+    }
+    .tech-code-panel.is-greeting {
+      opacity: .54;
+    }
+    .tech-code-line {
+      height: 15px;
+      white-space: pre;
+      color: #5eead4;
+      opacity: .72;
+      transform: translateY(0);
+      transition: color 280ms ease, opacity 280ms ease, background 280ms ease;
+    }
+    .tech-code-line.is-current {
+      color: #a5f3fc;
+      opacity: 1;
+      background: linear-gradient(90deg, rgba(34,211,238,.18), rgba(34,211,238,.025));
+      text-shadow: 0 0 8px rgba(103,232,249,.30);
+    }
+    .tech-code-prompt { color: #fde047; margin-right: 7px; }
+    .tech-code-cursor {
+      display: inline-block;
+      width: 7px;
+      height: 1em;
+      margin-left: 3px;
+      vertical-align: -2px;
+      background: #67e8f9;
+      animation: techBlink 900ms steps(1,end) infinite;
+    }
+    @keyframes techBlink { 50% { opacity: 0; } }
+
+    @media (max-width: 640px) and (orientation: portrait) {
+      .tech-code-panel {
+        width: calc(100vw - 20px);
+        height: 58px;
+        padding: 15px 9px 5px;
+        font-size: 8.5px;
+        line-height: 1.17;
+      }
+      .tech-code-line { height: 11px; }
+    }
+    @media (max-height: 500px) and (orientation: landscape) {
+      .tech-code-panel {
+        width: 76vw;
+        height: 48px;
+        padding: 14px 9px 4px;
+        font-size: 8px;
+        line-height: 1.12;
+      }
+      .tech-code-line { height: 10px; }
+    }
+
+    /* V2.3.9：第三幕正式祝賀詞，直接使用清楚文字，不使用程式碼終端 */
+    .final-greeting {
+      position: fixed;
+      left: 50%;
+      bottom: max(13%, calc(env(safe-area-inset-bottom) + 124px));
+      transform: translate(-50%, 18px);
+      z-index: 14;
+      width: min(760px, calc(100vw - 32px));
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 650ms ease, transform 650ms ease, visibility 0s linear 650ms;
+      font-family: "Microsoft JhengHei", "Noto Sans TC", Arial, sans-serif;
+      text-shadow: 0 0 14px rgba(255,255,255,.18);
+    }
+    .final-greeting.is-visible {
+      opacity: 1;
+      visibility: visible;
+      transform: translate(-50%, 0);
+      transition: opacity 650ms ease, transform 650ms ease;
+    }
+    .final-greeting-main {
+      color: #fff7c2;
+      font-size: clamp(24px, 3.2vw, 46px);
+      font-weight: 800;
+      letter-spacing: .10em;
+      line-height: 1.15;
+    }
+    .final-greeting-year {
+      margin-top: 6px;
+      color: #93c5fd;
+      font-size: clamp(17px, 2.0vw, 28px);
+      font-weight: 700;
+      letter-spacing: .12em;
+      line-height: 1.2;
+    }
+    .final-greeting-company {
+      margin-top: 10px;
+      color: #fde047;
+      font-size: clamp(15px, 1.55vw, 22px);
+      font-weight: 700;
+      letter-spacing: .08em;
+      line-height: 1.3;
+    }
+    @media (max-width: 640px) and (orientation: portrait) {
+      .final-greeting { bottom: max(18%, calc(env(safe-area-inset-bottom) + 78px)); }
+      .final-greeting-main { font-size: clamp(20px, 6vw, 30px); letter-spacing: .05em; }
+      .final-greeting-year { font-size: clamp(14px, 4vw, 20px); letter-spacing: .06em; }
+      .final-greeting-company { font-size: clamp(13px, 3.6vw, 18px); letter-spacing: .04em; }
+    }
+    @media (max-height: 500px) and (orientation: landscape) {
+      .final-greeting { bottom: max(14%, calc(env(safe-area-inset-bottom) + 58px)); }
+      .final-greeting-main { font-size: clamp(17px, 2.8vw, 26px); }
+      .final-greeting-year { margin-top: 2px; font-size: clamp(12px, 1.8vw, 17px); }
+      .final-greeting-company { margin-top: 4px; font-size: clamp(11px, 1.5vw, 15px); }
+    }
+
     #canvas {
+      position: relative;
+      z-index: 10;
+      margin-bottom: 0;
       font-size: 11px;
       line-height: 11px;
       letter-spacing: 1px;
       white-space: pre;
       text-align: center;
     }
-    .rotate-hint {
-      display: none;
-      position: fixed;
-      inset: 0;
-      z-index: 50;
-      background: #090b10;
-      color: #f8fafc;
-      align-items: center;
-      justify-content: center;
-      flex-direction: column;
-      gap: 10px;
-      padding: 28px;
-      text-align: center;
-      font-family: "Microsoft JhengHei", sans-serif;
-    }
-    .rotate-hint .rotate-icon { font-size: 48px; color: #fde047; }
-    .rotate-hint strong { font-size: 20px; }
-    .rotate-hint span { color: #94a3b8; font-size: 14px; line-height: 1.6; }
 
     @media (max-width: 900px) {
-      body { justify-content: flex-start; min-height: 100dvh; }
-      .hud {
-        top: 0;
-        left: 0;
-        right: 0;
-        padding: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 6px max(8px, env(safe-area-inset-left));
-        background: linear-gradient(180deg, rgba(9,11,16,.96), rgba(9,11,16,.78));
-        font-size: 10px;
-        line-height: 1.35;
-      }
-      .controls { gap: 6px; flex-wrap: wrap; }
-      button {
-        min-height: 40px;
-        padding: 8px 12px;
-        border-radius: 7px;
-        font-size: 13px;
-        touch-action: manipulation;
-      }
-      input[type="range"] { height: 40px; width: 104px; }
-      #growSlider { display: none; }
       #canvas {
         position: absolute;
         left: 50%;
-        top: 52%;
+        top: 47%;
+        margin-bottom: 0;
         transform: translate(-50%, -50%);
-        font-size: clamp(4.2px, min(1.16vh, 0.82vw), 8px);
-        line-height: clamp(4.2px, min(1.16vh, 0.82vw), 8px);
+        font-size: clamp(4.2px, min(1.10vh, 0.84vw), 8px);
+        line-height: clamp(4.2px, min(1.10vh, 0.84vw), 8px);
         letter-spacing: 0;
       }
+      .top-hud {
+        top: max(12px, env(safe-area-inset-top));
+        width: min(92vw, 560px);
+        gap: 8px;
+      }
       .greeting-card {
-        top: max(84px, calc(env(safe-area-inset-top) + 72px));
-        width: min(82vw, 650px);
-        padding: 10px 16px 12px;
+        width: 100%;
+        padding: 10px 30px 12px;
       }
-      .greeting-company { font-size: clamp(16px, 2.7vw, 25px); letter-spacing: .04em; }
-      .greeting-brand { font-size: clamp(13px, 2.2vw, 20px); letter-spacing: .10em; }
-      .greeting-main { margin-top: 5px; font-size: clamp(18px, 3.2vw, 30px); }
-      .greeting-year { margin-top: 4px; font-size: clamp(13px, 2.2vw, 20px); }
+      .greeting-card.is-compact {
+        width: auto;
+        min-width: 0;
+        flex: 1 1 auto;
+        max-width: none;
+        padding: 8px 26px 9px 12px;
+      }
+      .qr-svg {
+        width: 54px;
+        height: 54px;
+      }
+      .qr-label {
+        font-size: 7.5px;
+      }
+      .greeting-company { font-size: clamp(16px, 3.6vw, 24px); letter-spacing: 0.05em; }
+      .greeting-brand { font-size: clamp(12px, 2.6vw, 18px); letter-spacing: 0.12em; }
+      .greeting-main { margin-top: 4px; font-size: clamp(18px, 4.2vw, 28px); }
+      .greeting-year { margin-top: 3px; font-size: clamp(13px, 2.8vw, 18px); }
+      .greeting-card.is-compact .greeting-main { font-size: clamp(14px, 3.5vw, 21px); }
+      .greeting-card.is-compact .greeting-year { font-size: clamp(10.5px, 2.4vw, 14px); }
     }
 
+    /* 手機直向：上方橫幅＋QR、中央聖誕樹（top: 49%）、最下方資訊框三區分離零重疊 */
     @media (max-width: 640px) and (orientation: portrait) {
-      .rotate-hint {
-        display: flex;
-        inset: 12px 12px auto;
-        min-height: 120px;
-        border: 1px solid #374151;
-        border-radius: 12px;
-        background: rgba(9,11,16,.94);
+      .top-hud {
+        top: max(12px, calc(env(safe-area-inset-top) + 6px));
+        width: calc(100vw - 20px);
+        gap: 7px;
       }
-      .rotate-hint .rotate-icon { font-size: 30px; }
-      #canvas { top: 61%; font-size: min(0.72vw, 0.61vh); line-height: min(0.72vw, 0.61vh); }
-      .hud { top: 138px; }
+      .greeting-card {
+        padding: 10px 28px 11px;
+      }
+      .greeting-card.is-compact {
+        padding: 8px 24px 9px 10px;
+      }
+      .qr-card {
+        padding: 4px 5px 4px;
+      }
+      .qr-svg {
+        width: 50px;
+        height: 50px;
+      }
+      #canvas {
+        top: 49%;
+        font-size: clamp(4.2px, min(1.28vw, 0.86vh), 7.4px);
+        line-height: clamp(4.2px, min(1.28vw, 0.86vh), 7.4px);
+        letter-spacing: 0;
+      }
     }
 
+    /* 手機橫向：賀卡與 QR 置於右上角，中央聖誕樹略微上移，下方保留緊湊 3 行資訊框 */
     @media (max-height: 500px) and (orientation: landscape) {
-      .hud strong { display: none; }
-      .hud { font-size: 9px; }
-      .controls { margin-top: 3px; }
-      button { min-height: 34px; padding: 5px 9px; font-size: 11px; }
-      input[type="range"] { height: 34px; }
-      #canvas { top: 54%; font-size: min(1.22vh, 0.82vw); line-height: min(1.22vh, 0.82vw); }
-      .greeting-card { top: 64px; padding: 8px 14px 9px; }
+      #canvas {
+        top: 43%;
+        font-size: min(1.14vh, 0.80vw);
+        line-height: min(1.14vh, 0.80vw);
+      }
+      .top-hud {
+        left: auto;
+        right: max(10px, env(safe-area-inset-right));
+        top: max(8px, env(safe-area-inset-top));
+        transform: none;
+        width: auto;
+        max-width: 52vw;
+        gap: 6px;
+      }
+      .greeting-card {
+        width: min(310px, 40vw);
+        padding: 8px 24px 9px 12px;
+      }
+      .greeting-card.is-compact {
+        width: min(220px, 32vw);
+        padding: 6px 22px 7px 9px;
+      }
+      .qr-card {
+        padding: 4px 5px 3px;
+      }
+      .qr-svg {
+        width: 44px;
+        height: 44px;
+      }
+      .qr-label {
+        font-size: 7px;
+      }
+      .greeting-company { font-size: clamp(13px, 1.9vw, 17px); letter-spacing: 0.03em; }
+      .greeting-brand { font-size: clamp(10px, 1.3vw, 13px); letter-spacing: 0.08em; }
+      .greeting-main { margin-top: 3px; font-size: clamp(14px, 2.1vw, 19px); letter-spacing: 0.04em; }
+      .greeting-year { margin-top: 2px; font-size: clamp(10px, 1.4vw, 13px); letter-spacing: 0.06em; }
     }
   </style>
 </head>
 <body>
-  <div id="rotateHint" class="rotate-hint" aria-hidden="true">
-    <div class="rotate-icon">↻</div>
-    <strong>請將手機旋轉為橫向</strong>
-    <span>橫向可完整觀看聖誕樹、雪橇與公司賀卡</span>
-  </div>
-  <div class="hud">
-    <div><strong>ASCII CHRISTMAS TREE SHOW V2.1.1</strong></div>
-    <div id="stats">GROW: 0% | ROT: 0° | SANTA: STANDBY | GIFTS: 0</div>
-    <div class="controls">
-      <button id="replayBtn" type="button">重播全流程</button>
-      <button id="santaBtn" type="button">呼叫雪橇</button>
-        <button id="musicBtn" type="button" aria-pressed="false">播放音樂</button>
-        <label style="display:inline-flex;align-items:center;gap:4px">音量 <input id="volumeSlider" type="range" min="0" max="100" value="35" aria-label="音量" /></label>
-      <input id="growSlider" type="range" min="0" max="100" value="0" aria-label="生長進度" />
-    </div>
-  </div>
-  <section id="greetingCard" class="greeting-card" aria-live="polite" aria-hidden="true">
-    <div class="greeting-company">鑫達懋業股份有限公司</div>
-    <div class="greeting-brand">SINTEK-SG CORPORATION</div>
-    <div class="greeting-main">MERRY CHRISTMAS</div>
-    <div class="greeting-year">HAPPY NEW YEAR 2027</div>
+  <aside id="techCodePanel" class="tech-code-panel" aria-live="polite" aria-label="本頁實際程式碼串流"></aside>
+  <section id="finalGreeting" class="final-greeting" aria-live="polite" aria-hidden="true">
+    <div class="final-greeting-main">MERRY CHRISTMAS</div>
+    <div class="final-greeting-year">HAPPY NEW YEAR 2027</div>
+    <div class="final-greeting-company">鑫達懋業股份有限公司</div>
   </section>
-  <pre id="canvas">LOADING CHRISTMAS TREE...</pre>
+
+  <div class="top-hud qr-only">
+<a id="qrCard" class="qr-card" href="https://www.sintek-sg.com/" target="_blank" rel="noopener noreferrer" aria-hidden="true" title="掃描或點擊開啟鑫達懋業官網">
+      <div class="qr-frame"><svg class="qr-svg" viewBox="0 0 31 31" shape-rendering="crispEdges" role="img" aria-label="https://www.sintek-sg.com/"><rect width="31" height="31" fill="#ffffff"/><path d="M3,3h7v1h-7zM11,3h1v1h-1zM13,3h3v1h-3zM17,3h1v1h-1zM21,3h7v1h-7zM3,4h1v1h-1zM9,4h1v1h-1zM11,4h4v1h-4zM17,4h1v1h-1zM19,4h1v1h-1zM21,4h1v1h-1zM27,4h1v1h-1zM3,5h1v1h-1zM5,5h3v1h-3zM9,5h1v1h-1zM11,5h1v1h-1zM13,5h2v1h-2zM16,5h3v1h-3zM21,5h1v1h-1zM23,5h3v1h-3zM27,5h1v1h-1zM3,6h1v1h-1zM5,6h3v1h-3zM9,6h1v1h-1zM16,6h2v1h-2zM19,6h1v1h-1zM21,6h1v1h-1zM23,6h3v1h-3zM27,6h1v1h-1zM3,7h1v1h-1zM5,7h3v1h-3zM9,7h1v1h-1zM11,7h3v1h-3zM16,7h2v1h-2zM19,7h1v1h-1zM21,7h1v1h-1zM23,7h3v1h-3zM27,7h1v1h-1zM3,8h1v1h-1zM9,8h1v1h-1zM13,8h1v1h-1zM17,8h1v1h-1zM19,8h1v1h-1zM21,8h1v1h-1zM27,8h1v1h-1zM3,9h7v1h-7zM11,9h1v1h-1zM13,9h1v1h-1zM15,9h1v1h-1zM17,9h1v1h-1zM19,9h1v1h-1zM21,9h7v1h-7zM15,10h2v1h-2zM19,10h1v1h-1zM3,11h1v1h-1zM6,11h7v1h-7zM14,11h1v1h-1zM17,11h2v1h-2zM20,11h1v1h-1zM23,11h1v1h-1zM25,11h3v1h-3zM6,12h2v1h-2zM12,12h1v1h-1zM18,12h1v1h-1zM20,12h1v1h-1zM22,12h5v1h-5zM5,13h2v1h-2zM8,13h2v1h-2zM11,13h1v1h-1zM16,13h3v1h-3zM21,13h2v1h-2zM24,13h1v1h-1zM27,13h1v1h-1zM4,14h2v1h-2zM8,14h1v1h-1zM11,14h3v1h-3zM15,14h1v1h-1zM17,14h2v1h-2zM22,14h1v1h-1zM24,14h4v1h-4zM6,15h2v1h-2zM9,15h2v1h-2zM12,15h1v1h-1zM14,15h2v1h-2zM19,15h1v1h-1zM21,15h1v1h-1zM27,15h1v1h-1zM3,16h1v1h-1zM6,16h2v1h-2zM11,16h1v1h-1zM15,16h6v1h-6zM23,16h1v1h-1zM26,16h1v1h-1zM3,17h4v1h-4zM8,17h2v1h-2zM13,17h1v1h-1zM17,17h2v1h-2zM20,17h2v1h-2zM23,17h5v1h-5zM3,18h1v1h-1zM7,18h1v1h-1zM11,18h2v1h-2zM14,18h1v1h-1zM19,18h2v1h-2zM22,18h1v1h-1zM24,18h2v1h-2zM27,18h1v1h-1zM3,19h1v1h-1zM5,19h2v1h-2zM9,19h1v1h-1zM15,19h3v1h-3zM19,19h5v1h-5zM25,19h2v1h-2zM11,20h1v1h-1zM13,20h1v1h-1zM15,20h2v1h-2zM19,20h1v1h-1zM23,20h1v1h-1zM25,20h2v1h-2zM3,21h7v1h-7zM11,21h1v1h-1zM14,21h1v1h-1zM19,21h1v1h-1zM21,21h1v1h-1zM23,21h1v1h-1zM27,21h1v1h-1zM3,22h1v1h-1zM9,22h1v1h-1zM11,22h1v1h-1zM16,22h4v1h-4zM23,22h1v1h-1zM3,23h1v1h-1zM5,23h3v1h-3zM9,23h1v1h-1zM11,23h1v1h-1zM14,23h2v1h-2zM17,23h7v1h-7zM3,24h1v1h-1zM5,24h3v1h-3zM9,24h1v1h-1zM11,24h1v1h-1zM14,24h1v1h-1zM17,24h2v1h-2zM21,24h1v1h-1zM26,24h2v1h-2zM3,25h1v1h-1zM5,25h3v1h-3zM9,25h1v1h-1zM12,25h3v1h-3zM16,25h3v1h-3zM20,25h1v1h-1zM23,25h5v1h-5zM3,26h1v1h-1zM9,26h1v1h-1zM13,26h1v1h-1zM17,26h2v1h-2zM22,26h2v1h-2zM25,26h3v1h-3zM3,27h7v1h-7zM11,27h1v1h-1zM15,27h1v1h-1zM19,27h2v1h-2zM24,27h1v1h-1zM27,27h1v1h-1z" fill="#000000"/></svg></div>
+      <span class="qr-label">SINTEK-SG.COM</span>
+    </a>
+</div>
+<pre id="canvas">LOADING CHRISTMAS TREE...</pre>
 
   <script>
-    const COLS = 120;
-    const ROWS = 62;
-
-    // 僅使用指定鍵盤字元集
-    const RAW_CHARS = `~!@#$%^&*()_ qqqqwertyuiop{}|asdfghjkl:"zxcvbnm<>?`;
-    const SYMBOL_POOL = Array.from(new Set(RAW_CHARS.replace(/\s+/g, "").split("")));
-
-    const DENSITY_RAMP = [
-      " ",
-      "~",
-      "_",
-      "?",
-      "|",
-      "!",
-      "i",
-      "l",
-      "r",
-      "c",
-      "v",
-      "x",
-      "z",
-      "j",
-      "f",
-      "t",
-      "u",
-      "n",
-      "o",
-      "a",
-      "e",
-      "s",
-      "k",
-      "p",
-      "q",
-      "w",
-      "y",
-      "m",
-      "*",
-      "^",
-      "%",
-      "$",
-      "&",
-      "#",
-      "@",
-      "{",
-      "}",
-      "<",
-      ">",
-      '"'
-    ].filter((ch) => SYMBOL_POOL.includes(ch));
-
-    const RAMP = DENSITY_RAMP.length >= 6 ? DENSITY_RAMP : SYMBOL_POOL;
-
     const canvasEl = document.getElementById("canvas");
-    window.addEventListener("error", (event) => {
-      const message = event && event.message ? event.message : "UNKNOWN ERROR";
-      canvasEl.textContent = "MOBILE RUNTIME ERROR: " + message;
-      canvasEl.style.color = "#f87171";
-    });
-    const statsEl = document.getElementById("stats");
-    const greetingCard = document.getElementById("greetingCard");
-    const replayBtn = document.getElementById("replayBtn");
-    const santaBtn = document.getElementById("santaBtn");
-    const growSlider = document.getElementById("growSlider");
-    const musicBtn = document.getElementById("musicBtn");
-    const volumeSlider = document.getElementById("volumeSlider");
+    const qrCard = document.getElementById("qrCard");
+    const finalGreeting = document.getElementById("finalGreeting");
+    const techCodePanel = document.getElementById("techCodePanel");
+    // V2.3.9：底層顯示本頁實際執行中的 JavaScript 原始碼，不再使用模擬訊息
+    let techCodeTimer = 0;
+    let techCodeIndex = 0;
+    let techTypedChars = 0;
+    let techCodeLines = [];
+
+    function escapeTechHtml(value) {
+      return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function buildActualCodeStream() {
+      const scripts = Array.from(document.scripts);
+      const activeScript = scripts.find((node) => node.textContent.includes("function render")) || document.currentScript;
+      const raw = activeScript ? activeScript.textContent : "";
+      const allLines = raw.split(/\r?\n/).map((line) => line.replace(/\t/g, "  ").trimEnd());
+      const detailZones = [
+        "function project", "function putPixel", "function render",
+        "function updateTechCode", "function buildActualCodeStream",
+        "function envelope", "function spawnFallingGift"
+      ];
+      const selected = [];
+      for (const zone of detailZones) {
+        const begin = allLines.findIndex((line) => line.includes(zone));
+        if (begin < 0) continue;
+        let depth = 0;
+        let started = false;
+        for (let i = begin; i < allLines.length && selected.length < 190; i++) {
+          const rawLine = allLines[i];
+          const trimmed = rawLine.trim();
+          if (!trimmed || trimmed.startsWith("//")) continue;
+          if (trimmed.includes("TECH_CODE_LINES")) continue;
+          if (trimmed.includes("detailZones")) continue;
+          if (trimmed.includes("buildActualCodeStream") && i !== begin) continue;
+          const opens = (rawLine.match(/\{/g) || []).length;
+          const closes = (rawLine.match(/\}/g) || []).length;
+          if (opens > 0) started = true;
+          depth += opens - closes;
+          // 保留函式內部細節：運算、條件、迴圈、Buffer 寫入及 DOM 更新
+          selected.push(rawLine.trimStart().slice(0, 94));
+          if (started && depth <= 0 && i > begin) break;
+        }
+      }
+      techCodeLines = selected.length ? selected : [
+        'function render(now = performance.now()) {',
+        'const dt = Math.min(0.05, (now - lastFrame) / 1000);',
+        'requestAnimationFrame(render);',
+        '}'
+      ];
+    }
+
+    function updateTechCode(dt, rawZoom) {
+      if (!techCodeLines.length) buildActualCodeStream();
+      techCodeTimer += dt;
+      // 快速掃描：每 12ms 顯示 4 個字元，完整一行後僅停留約 0.12 秒
+      if (techCodeTimer >= 0.012) {
+        techCodeTimer = 0;
+        techTypedChars += 4;
+        const current = techCodeLines[techCodeIndex] || "";
+        if (techTypedChars > current.length + 10) {
+          techCodeIndex = (techCodeIndex + 1) % techCodeLines.length;
+          techTypedChars = 0;
+        }
+      }
+      const rows = [];
+      const first = Math.max(0, techCodeIndex - techVisibleLines + 1);
+      for (let i = first; i <= techCodeIndex; i++) {
+        const isCurrent = i === techCodeIndex;
+        const source = techCodeLines[i] || "";
+        const text = isCurrent ? source.slice(0, Math.min(techTypedChars, source.length)) : source;
+        rows.push(`<div class="tech-code-line${isCurrent ? ' is-current' : ''}"><span class="tech-code-prompt">${String(i + 1).padStart(3, '0')}</span>${escapeTechHtml(text)}${isCurrent ? '<span class="tech-code-cursor"></span>' : ''}</div>`);
+      }
+      techCodePanel.innerHTML = rows.join("");
+      techCodePanel.classList.toggle("is-active", rawZoom >= 0.12 && rawZoom < 0.58);
+      techCodePanel.classList.toggle("is-greeting", rawZoom >= 0.58);
+    }
+
     const mobileMode = Math.min(window.innerWidth || 9999, window.innerHeight || 9999) < 700 ||
       /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "");
     if (mobileMode) document.documentElement.classList.add("mobile-mode");
+    const techVisibleLines = mobileMode ? 4 : 6;
+    window.addEventListener("error", (event) => {
+      const message = event && event.message ? event.message : "UNKNOWN ERROR";
+      canvasEl.textContent = "RUNTIME ERROR: " + message;
+      canvasEl.style.color = "#f87171";
+      if (techCodePanel) {
+        techCodePanel.innerHTML = '<div class="tech-code-line is-current"><span class="tech-code-prompt">&gt;</span>STARTUP ERROR: ' + escapeTechHtml(message) + '</div>';
+      }
+    });
+    // ASCII 畫布與指定字元集。V2.3.4 移除終端時誤刪，V2.3.9 恢復。
+    const COLS = 120;
+    const ROWS = 62;
+    const RAW_CHARS = `~!@#$%^&*()_ qqqqwertyuiop{}|asdfghjkl:"zxcvbnm<>?`;
+    const SYMBOL_POOL = Array.from(new Set(RAW_CHARS.replace(/\s+/g, "").split("")));
+    const DENSITY_RAMP = [
+      " ", "~", "_", "?", "|", "!", "i", "l", "r", "c", "v", "x", "z", "j",
+      "f", "t", "u", "n", "o", "a", "e", "s", "k", "p", "q", "w", "y", "m",
+      "*", "^", "%", "$", "&", "#", "@", "{", "}", "<", ">", '"'
+    ].filter((ch) => SYMBOL_POOL.includes(ch));
+    const RAMP = DENSITY_RAMP.length >= 6 ? DENSITY_RAMP : SYMBOL_POOL;
 
     const Y0 = -1.35;
-    const Y1 = 1.77; // V2.1.1: 樹高由 2.60 提高 20% 至 3.12
+    const Y1 = 1.77; // 樹高 3.12
     const TREE_H = Y1 - Y0;
 
     function mulberry32(seed) {
@@ -328,75 +619,125 @@
 
     function envelope(y) {
       const f = Math.min(1, Math.max(0, (y - Y0) / TREE_H));
-      // 平滑外輪廓：底部圓弧飽滿，樹頂自然收尖，不再鋸齒狀內縮
-      const cone = Math.pow(1 - f, 0.72) * 1.20;
-      const baseRound = 0.92 + 0.08 * Math.sin(Math.min(1, f / 0.18) * Math.PI * 0.5);
-      return Math.max(0.025, cone * baseRound);
+      const cone = Math.pow(1 - f, 0.86) * 1.06;
+      const baseRound = 0.955 + 0.045 * Math.sin(Math.min(1, f / 0.16) * Math.PI * 0.5);
+      const crownSoftener = 0.94 + 0.06 * Math.sin(Math.PI * Math.min(1, f));
+      return Math.max(0.030, cone * baseRound * crownSoftener);
     }
 
     const points = [];
 
-    // 1. 樹幹
-    const trunkTopY = Y0 + TREE_H * 0.14;
-    for (let i = 0; i < 360; i++) {
-      const hFrac = rng();
-      const y = Y0 + hFrac * (trunkTopY - Y0);
-      const r = Math.sqrt(rng()) * 0.16;
-      const a = rng() * Math.PI * 2;
-      points.push({
-        x: Math.cos(a) * r,
-        y,
-        z: Math.sin(a) * r,
-        nx: Math.cos(a),
-        nz: Math.sin(a),
-        type: "trunk",
-        color: "#85523f",
-        glyph: pickFrom(["#", "%", "&", "|"])
-      });
-    }
-
-    // 2. 圓弧分層針葉：每層形成完整環帶，外緣自然下垂
-    const tiers = 26; // 參考原版 26 層，輪廓更乾淨
-    for (let ti = 0; ti < tiers; ti++) {
-      const tierFrac = ti / (tiers - 1);
-      const yBase = Y0 + TREE_H * (0.08 + tierFrac * 0.88);
-      const env = envelope(yBase);
-      const layerDepth = 0.105 - tierFrac * 0.040;
-      const ringCount = mobileMode
-        ? Math.max(72, Math.floor(180 * (1 - tierFrac * 0.48)))
-        : Math.max(170, Math.floor(420 * (1 - tierFrac * 0.48)));
-
-      for (let k = 0; k < ringCount; k++) {
-        const angle = (k / ringCount) * Math.PI * 2 + ti * 0.31 + (rng() - 0.5) * 0.025;
-        const radialFrac = 0.14 + Math.pow(rng(), 0.46) * 0.80;
-        const radius = env * radialFrac * (0.985 + 0.012 * Math.sin(angle * 4 + ti * 0.42));
-        const edgeDroop = -layerDepth * Math.pow(radialFrac, 1.62);
-        const crownLift = layerDepth * 0.30 * (1 - radialFrac);
-        const y = yBase + edgeDroop + crownLift + (rng() - 0.5) * 0.018;
-        const x = Math.cos(angle) * radius;
-        const z = Math.sin(angle) * radius;
-        const hNorm = Math.min(1, Math.max(0, (y - Y0) / TREE_H));
-        const greenBand = ti % 3;
-        const g = [118, 138, 154][greenBand] + Math.floor(rng() * 16);
-        const rCol = [18, 20, 24][greenBand];
-        const bCol = [38, 44, 48][greenBand];
+    // 1. 組合式可見樹幹：下段清楚露出，上端由最下層樹冠自然遮住
+    const trunkBottomY = Y0 - 0.19;
+    const trunkTopY = Y0 + TREE_H * 0.115;
+    const trunkRows = mobileMode ? 24 : 38;
+    const trunkCols = mobileMode ? 7 : 9;
+    for (let row = 0; row < trunkRows; row++) {
+      const t = row / Math.max(1, trunkRows - 1);
+      const y = trunkBottomY + (trunkTopY - trunkBottomY) * t;
+      for (let col = 0; col < trunkCols; col++) {
+        const u = col / Math.max(1, trunkCols - 1);
+        const x = (u - 0.5) * 0.31;
+        const z = 0.15 - Math.abs(u - 0.5) * 0.08;
         points.push({
           x, y, z,
-          nx: Math.cos(angle) * 0.78,
-          nz: Math.sin(angle) * 0.78,
-          type: "foliage",
-          color: `rgb(${rCol},${g},${bCol})`,
-          weight: 0.58 + 0.42 * radialFrac
+          nx: 0, nz: 1,
+          type: "trunk",
+          color: col === 0 || col === trunkCols - 1 ? "#6b3f2e" : "#a86545",
+          glyph: row === 0 ? "_" : (col === 0 || col === trunkCols - 1 ? "|" : pickFrom(["#", "%", "&"]))
         });
       }
     }
 
+    // 2. 十層大型圓弧樹冠：上層屋簷式覆蓋下一層，建立可讀的前後層次
+    const crownLayers = 10;
+    const layerPoints = mobileMode ? 420 : 920;
+    const layerCenters = [];
+    for (let layer = 0; layer < crownLayers; layer++) {
+      const layerT = layer / (crownLayers - 1);
+      const centerY = Y1 - TREE_H * (0.050 + layerT * 0.755);
+      const crownHeight = 0.235 + layerT * 0.095;
+      const shoulderR = envelope(centerY) * (0.90 + layerT * 0.14);
+      const overlapRate = 0.15 + layerT * 0.07;
+      layerCenters.push({ centerY, crownHeight, shoulderR, overlapRate });
+
+      for (let i = 0; i < layerPoints; i++) {
+        const angle = rng() * Math.PI * 2;
+        const radialFrac = Math.pow(rng(), 0.64);
+        const radius = shoulderR * radialFrac;
+        const outerZone = Math.max(0, (radialFrac - 0.58) / 0.42);
+
+        const shoulderLift = crownHeight * 0.42 * Math.pow(1 - radialFrac, 1.05);
+        const droop = crownHeight * (0.20 * Math.pow(radialFrac, 1.55)
+          + 0.80 * Math.pow(outerZone, 1.08));
+        const y = centerY + shoulderLift - droop
+          + 0.010 * Math.cos(angle * 2) + (rng() - 0.5) * 0.012;
+        const centerLight = 1 - radialFrac;
+        const green = 108 + Math.floor(centerLight * 58 + (1 - layerT) * 18 + rng() * 13);
+        points.push({
+          x: Math.cos(angle) * radius,
+          y,
+          z: Math.sin(angle) * radius,
+          nx: Math.cos(angle), nz: Math.sin(angle),
+          type: "foliage",
+          crownLayer: layer,
+          crownRole: outerZone > 0.66 ? "overhang" : "body",
+          color: `rgb(${16 + Math.floor(centerLight * 10)},${green},${34 + Math.floor(centerLight * 18)})`,
+          weight: 0.67 + centerLight * 0.28
+        });
+      }
+
+      const rimCount = mobileMode ? 105 : 190;
+      for (let k = 0; k < rimCount; k++) {
+        const angle = k / rimCount * Math.PI * 2;
+        const radius = shoulderR * (1.035 + 0.008 * Math.sin(angle * 3 + layer));
+        const y = centerY - crownHeight * (0.78 + overlapRate * 0.30)
+          + 0.012 * Math.cos(angle * 2);
+        points.push({
+          x: Math.cos(angle) * radius, y, z: Math.sin(angle) * radius,
+          nx: Math.cos(angle), nz: Math.sin(angle),
+          type: "foliage", crownLayer: layer, crownRole: "overhang",
+          color: layer % 2 === 0 ? "#3aa75a" : "#359d54", weight: 0.93
+        });
+      }
+
+      if (layer > 0) {
+        const shadowCount = mobileMode ? 85 : 155;
+        for (let k = 0; k < shadowCount; k++) {
+          const angle = k / shadowCount * Math.PI * 2;
+          const radius = shoulderR * (0.44 + rng() * 0.36);
+          const y = centerY + crownHeight * (0.28 + rng() * 0.16);
+          points.push({
+            x: Math.cos(angle) * radius, y, z: Math.sin(angle) * radius,
+            nx: Math.cos(angle), nz: Math.sin(angle),
+            type: "foliage", crownLayer: layer, crownRole: "shadow",
+            color: "#174d2b", weight: 0.48
+          });
+        }
+      }
+    }
+
+    // 核心填充限制在中央 48% 半徑，避免填平層間陰影
+    const coreCount = mobileMode ? 430 : 900;
+    for (let i = 0; i < coreCount; i++) {
+      const hNorm = Math.pow(rng(), 0.95);
+      const y = Y0 + TREE_H * (0.16 + hNorm * 0.79);
+      const angle = rng() * Math.PI * 2;
+      const radius = envelope(y) * Math.pow(rng(), 1.35) * 0.48;
+      points.push({
+        x: Math.cos(angle) * radius, y, z: Math.sin(angle) * radius,
+        nx: Math.cos(angle), nz: Math.sin(angle),
+        type: "foliage", crownLayer: 9, crownRole: "core",
+        color: "#2d854a", weight: 0.62
+      });
+    }
+
     // 3. 螺旋花環 / 彩帶
-    const garlandSteps = 220;
+    const garlandSteps = mobileMode ? 110 : 170;
     for (let i = 0; i < garlandSteps; i++) {
       const frac = i / garlandSteps;
       const y = Y0 + TREE_H * (0.12 + frac * 0.84);
-      const r = envelope(y) * 1.03;
+      const r = envelope(y) * 1.015;
       const angle = frac * Math.PI * 10;
       points.push({
         x: Math.cos(angle) * r,
@@ -410,9 +751,8 @@
       });
     }
 
-    // 4. 彩色燈飾
+    // 4. 組合式彩色燈飾（自動輪播：螺旋跑馬燈 / 全樹波浪 / 經典呼吸）
     const ornamentColors = ["#ff4d6d", "#ffd166", "#4cc9f0", "#ff9f1c", "#f72585", "#22c55e", "#a78bfa", "#f8fafc", "#06b6d4"];
-    // 4. 組合式裝飾品：每件都是完整字元圖案，不再使用大量散落彩點
     const ornamentTemplates = [
       ["{^}", "(O)", "{_}"],   // 圓球
       [" ^ ", "<@>", " v "],   // 鑽石吊飾
@@ -444,15 +784,22 @@
             x: cx + tx * dx,
             y: y + dy,
             z: cz + tz * dx,
-            type: "light", color, glyphBright: glyph, glyphDim: glyph, phase
+            type: "light",
+            color,
+            colorIndex: i % ornamentColors.length,
+            heightFrac: frac,
+            angleNorm: ((angle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2),
+            glyphBright: glyph,
+            glyphDim: glyph,
+            phase
           });
         }
       }
     }
 
-    // 5. 樹頂五星：清楚的五角輪廓，取消異常的水平與垂直長線
+    // 5. 樹頂五星
     const starY = Y1 + 0.25;
-    const starOuter = 0.46; // 組合式大型五星
+    const starOuter = 0.46;
     const starInner = 0.195;
     const starPoly = [];
     for (let i = 0; i < 10; i++) {
@@ -463,9 +810,9 @@
     function insideStar(x, y) {
       let inside = false;
       for (let i = 0, j = starPoly.length - 1; i < starPoly.length; j = i++) {
-        const xi=starPoly[i][0], yi=starPoly[i][1], xj=starPoly[j][0], yj=starPoly[j][1];
-        const hit=((yi>y)!==(yj>y)) && x < (xj-xi)*(y-yi)/(yj-yi+1e-9)+xi;
-        if(hit) inside=!inside;
+        const xi = starPoly[i][0], yi = starPoly[i][1], xj = starPoly[j][0], yj = starPoly[j][1];
+        const hit = ((yi > y) !== (yj > y)) && x < (xj - xi) * (y - yi) / (yj - yi + 1e-9) + xi;
+        if (hit) inside = !inside;
       }
       return inside;
     }
@@ -473,9 +820,9 @@
       for (let xx = -starOuter; xx <= starOuter; xx += (mobileMode ? 0.026 : 0.013)) {
         if (!insideStar(xx, yy)) continue;
         points.push({
-          x: xx, y: starY + yy, z: 0.08 + (rng()-0.5)*0.025,
+          x: xx, y: starY + yy, z: 0.08 + (rng() - 0.5) * 0.025,
           type: "star", color: "#fde047",
-          glyph: Math.abs(xx)+Math.abs(yy) < 0.16 ? "@" : pickFrom(["#","#","*","^","$","%"])
+          glyph: Math.abs(xx) + Math.abs(yy) < 0.16 ? "@" : pickFrom(["#", "#", "*", "^", "$", "%"])
         });
       }
     }
@@ -494,7 +841,73 @@
       });
     }
 
-    // 7. 背景雪花
+    // 6B. 地面配角（限制在 |x| <= 1.25 內，手機直向不裁切）
+    const snowmanBalls = [
+      { cy: Y0 + 0.12, r: 0.155, step: 0.032 },
+      { cy: Y0 + 0.31, r: 0.115, step: 0.030 },
+      { cy: Y0 + 0.45, r: 0.082, step: 0.028 }
+    ];
+    for (let b = 0; b < snowmanBalls.length; b++) {
+      const sb = snowmanBalls[b];
+      for (let lat = -Math.PI * 0.45; lat <= Math.PI * 0.45; lat += 0.32) {
+        const ringR = Math.cos(lat) * sb.r;
+        const py = sb.cy + Math.sin(lat) * sb.r;
+        const segs = Math.max(8, Math.round((2 * Math.PI * ringR) / sb.step));
+        for (let s = 0; s < segs; s++) {
+          const a = (s / segs) * Math.PI * 2;
+          points.push({
+            x: -0.92 + Math.cos(a) * ringR,
+            y: py,
+            z: 0.24 + Math.sin(a) * ringR,
+            type: "prop",
+            color: lat < -0.15 ? "#bae6fd" : "#f8fafc",
+            glyph: b === 0 ? "#" : (lat > 0.2 ? "*" : "@")
+          });
+        }
+      }
+    }
+    for (let s = 0; s < 16; s++) {
+      const a = (s / 16) * Math.PI * 2;
+      points.push({
+        x: -0.92 + Math.cos(a) * 0.095,
+        y: Y0 + 0.385,
+        z: 0.24 + Math.sin(a) * 0.095,
+        type: "prop",
+        color: "#ef4444",
+        glyph: "~"
+      });
+    }
+    points.push({ x: -0.84, y: Y0 + 0.45, z: 0.29, type: "prop", color: "#f97316", glyph: ">" });
+    points.push({ x: -0.87, y: Y0 + 0.47, z: 0.31, type: "prop", color: "#475569", glyph: "o" });
+    points.push({ x: -0.87, y: Y0 + 0.47, z: 0.19, type: "prop", color: "#475569", glyph: "o" });
+    for (let hx = -0.07; hx <= 0.07; hx += 0.035) {
+      for (let hz = -0.07; hz <= 0.07; hz += 0.035) {
+        points.push({ x: -0.92 + hx, y: Y0 + 0.53, z: 0.24 + hz, type: "prop", color: "#fde047", glyph: "_" });
+        if (Math.abs(hx) <= 0.045 && Math.abs(hz) <= 0.045) {
+          points.push({ x: -0.92 + hx, y: Y0 + 0.57, z: 0.24 + hz, type: "prop", color: "#64748b", glyph: "#" });
+        }
+      }
+    }
+
+    // 右側 SINTEK 路標牌
+    for (let py = Y0 - 0.01; py <= Y0 + 0.44; py += 0.03) {
+      points.push({ x: 0.92, y: py, z: 0.22, type: "prop", color: "#92400e", glyph: "|" });
+    }
+    for (let sx = -0.22; sx <= 0.22; sx += 0.035) {
+      for (let sy = 0; sy <= 0.14; sy += 0.035) {
+        const isBorder = Math.abs(sx) > 0.185 || sy < 0.02 || sy > 0.12;
+        points.push({
+          x: 0.92 + sx,
+          y: Y0 + 0.31 + sy,
+          z: 0.23,
+          type: "prop",
+          color: isBorder ? "#facc15" : "#0f172a",
+          glyph: isBorder ? "*" : "#"
+        });
+      }
+    }
+
+    // 7. 背景雪花與遠景夜空星點
     const snow = Array.from({ length: mobileMode ? 72 : 135 }, () => ({
       x: (rng() - 0.5) * 3.6,
       y: Y0 - 0.2 + rng() * (TREE_H + 1.1),
@@ -504,29 +917,41 @@
       glyph: pickFrom(["*", "~", "^"])
     }));
 
-    // 8. 聖誕老公公駕雪橇模型（局部 3D 點雲，全部使用指定符號）
+    const skyStars = Array.from({ length: mobileMode ? 22 : 42 }, () => ({
+      x: (rng() - 0.5) * 4.6,
+      y: Y0 + 0.45 + rng() * (TREE_H + 0.95),
+      z: -1.55 - rng() * 0.55,
+      phase: rng() * Math.PI * 2,
+      color: pickFrom(["#e0f2fe", "#bae6fd", "#fef9c3", "#cbd5e1"]),
+      glyph: pickFrom(["*", "~", "^"])
+    }));
+
+    let meteorActive = false;
+    let meteorTimer = 0;
+    let meteorCooldown = 3.2;
+    let meteorStart = { x: -1.8, y: Y1 + 0.85, z: -1.45 };
+    let meteorDir = { dx: 2.8, dy: -0.95 };
+
+    // 8. 聖誕老公公駕雪橇模型
     const sleighPoints = [];
-    // 馴鹿隊列（前方 2 組馴鹿）
-    for (let rIdx = 0; rIdx < 1; rIdx++) {
-      const rx = 0.48;
-      // 身體與腿
-      for (let dx = -0.10; dx <= 0.10; dx += 0.05) {
+    for (let rIdx = 0; rIdx < 2; rIdx++) {
+      const rx = 0.44 + rIdx * 0.28;
+      for (let dx = -0.09; dx <= 0.09; dx += 0.045) {
         sleighPoints.push({ lx: rx + dx, ly: 0.02, lz: -0.05, glyph: "#", color: "#d97706" });
         sleighPoints.push({ lx: rx + dx, ly: 0.02, lz: 0.05, glyph: "#", color: "#d97706" });
       }
-      // 頭與鹿角
-      sleighPoints.push({ lx: rx + 0.13, ly: 0.09, lz: 0, glyph: "@", color: "#f59e0b" });
-      sleighPoints.push({ lx: rx + 0.14, ly: 0.16, lz: -0.04, glyph: "y", color: "#fde68a" });
-      sleighPoints.push({ lx: rx + 0.14, ly: 0.16, lz: 0.04, glyph: "y", color: "#fde68a" });
-      // 紅鼻子（領頭鹿）
+      sleighPoints.push({ lx: rx + 0.12, ly: 0.09, lz: 0, glyph: "@", color: "#f59e0b" });
+      sleighPoints.push({ lx: rx + 0.13, ly: 0.16, lz: -0.04, glyph: "y", color: "#fde68a" });
+      sleighPoints.push({ lx: rx + 0.13, ly: 0.16, lz: 0.04, glyph: "y", color: "#fde68a" });
       if (rIdx === 1) {
-        sleighPoints.push({ lx: rx + 0.18, ly: 0.09, lz: 0, glyph: "*", color: "#ef4444" });
+        sleighPoints.push({ lx: rx + 0.17, ly: 0.09, lz: 0, glyph: "*", color: "#ef4444" });
       }
-      // 韁繩
+      const reinStart = rIdx === 0 ? 0.24 : 0.54;
+      const reinSpan = rIdx === 0 ? 0.12 : 0.10;
       for (let t = 0; t <= 1; t += 0.25) {
         sleighPoints.push({
-          lx: rx - 0.08 - t * 0.11,
-          ly: 0.04 - Math.sin(t * Math.PI) * 0.03,
+          lx: reinStart + t * reinSpan,
+          ly: 0.04 - Math.sin(t * Math.PI) * 0.025,
           lz: 0,
           glyph: "~",
           color: "#fef08a"
@@ -534,34 +959,26 @@
       }
     }
 
-    // 雪橇車身與滑橇
     for (let sx = -0.34; sx <= 0.24; sx += 0.04) {
       for (let sz = -0.11; sz <= 0.11; sz += 0.055) {
-        // 底部滑橇
         sleighPoints.push({ lx: sx, ly: -0.08, lz: sz, glyph: "_", color: "#facc15" });
-        // 紅色雪橇外殼
         if (Math.abs(sz) > 0.08 || sx < -0.28 || sx > 0.18) {
           sleighPoints.push({ lx: sx, ly: -0.01, lz: sz, glyph: "%", color: "#ef4444" });
           sleighPoints.push({ lx: sx, ly: 0.05, lz: sz, glyph: "&", color: "#dc2626" });
         }
       }
     }
-    // 雪橇翹起前端
     sleighPoints.push({ lx: 0.28, ly: -0.02, lz: -0.09, glyph: ")", color: "#facc15" });
     sleighPoints.push({ lx: 0.28, ly: -0.02, lz: 0.09, glyph: ")", color: "#facc15" });
 
-    // 聖誕老公公（紅衣、白鬍子、紅帽白球）
     sleighPoints.push({ lx: -0.04, ly: 0.10, lz: 0, glyph: "@", color: "#ef4444" });
     sleighPoints.push({ lx: -0.04, ly: 0.16, lz: 0, glyph: "o", color: "#fed7aa" });
-    sleighPoints.push({ lx: 0.01, ly: 0.14, lz: 0, glyph: "~", color: "#f8fafc" }); // 白鬍子
-    sleighPoints.push({ lx: -0.05, ly: 0.22, lz: 0, glyph: "^", color: "#ef4444" }); // 紅帽
-    sleighPoints.push({ lx: -0.10, ly: 0.24, lz: 0, glyph: "*", color: "#f8fafc" }); // 帽球
-    // 後方禮物袋
+    sleighPoints.push({ lx: 0.01, ly: 0.14, lz: 0, glyph: "~", color: "#f8fafc" });
+    sleighPoints.push({ lx: -0.05, ly: 0.22, lz: 0, glyph: "^", color: "#ef4444" });
+    sleighPoints.push({ lx: -0.10, ly: 0.24, lz: 0, glyph: "*", color: "#f8fafc" });
     sleighPoints.push({ lx: -0.20, ly: 0.10, lz: 0, glyph: "{", color: "#b45309" });
     sleighPoints.push({ lx: -0.16, ly: 0.11, lz: 0, glyph: "}", color: "#d97706" });
 
-    // 狀態管理
-    // V2.0 雪地字元反光層，模擬參考圖底部水平光帶
     const groundGlow = [];
     for (let i = 0; i < (mobileMode ? 280 : 720); i++) {
       const gy = Y0 - 0.06 - rng() * 0.42;
@@ -570,21 +987,53 @@
         x: gx, y: gy, z: (rng() - 0.5) * 1.4,
         glyph: pickFrom(["~", "_", "-", ".", ":", "="]),
         color: pickFrom(["#334155", "#475569", "#64748b", "#eab308", "#14532d"]),
-        phase: rng() * Math.PI * 2
+        phase: rng() * Math.PI * 2,
+        threshold: rng()
       });
     }
 
+    // 9. 第三幕改用清楚 7x9 點陣公司名稱，不再使用迷你樹筆畫
+    const FONT_7X9={
+      S:["1111111","1100000","1100000","1100000","1111111","0000011","0000011","0000011","1111111"],
+      I:["1111111","0011100","0011100","0011100","0011100","0011100","0011100","0011100","1111111"],
+      N:["1100011","1110011","1111011","1101111","1100111","1100011","1100011","1100011","1100011"],
+      T:["1111111","0011100","0011100","0011100","0011100","0011100","0011100","0011100","0011100"],
+      E:["1111111","1100000","1100000","1100000","1111110","1100000","1100000","1100000","1111111"],
+      K:["1100011","1100110","1101100","1111000","1110000","1111000","1101100","1100110","1100011"],
+      "-":["0000000","0000000","0000000","0000000","1111111","0000000","0000000","0000000","0000000"],
+      G:["1111111","1100000","1100000","1100000","1101111","1100011","1100011","1100011","1111111"]
+    };
+    const FORMATION_TEXT="SINTEK-SG", FORMATION_CELL_W=7, FORMATION_CELL_H=9, FORMATION_GAP=2;
+    // V2.3.9 緊湊時間軸：0~4.0s 主樹生長 → 4.0~12.0s 雪橇送禮 → 12.0~18.0s 拉遠俯視排列 SINTEK-SG
+    const ACT2_START = 4.0;
+    const ACT2_DURATION = 8.0; // 4.0s ~ 12.0s
+    const ACT3_START = 12.0;
+    const ACT3_DURATION = 6.0; // 12.0s ~ 18.0s
+
+    let showTime = 0;
     let growProgress = 0;
-    let isScrubbing = false;
     let time = 0;
     let lastFrame = performance.now();
     let lastMobileFrame = 0;
-    let santaPhase = "STANDBY";
 
-    // 聖誕老公公巡航與空投禮物狀態
+    // 連續平滑攝影機狀態（消除雪橇進離場比例跳動）
+    let curCamDist = 3.65;
+    let curSkyLift = 0.0;
+    let curPitch = 0.20;
+    let curYaw = 0.0;
+    let act3YawLatched = false;
+    let act3StartYaw = 0.0;
+    let act3TargetYaw = 0.0;
+
+    // 多段樹燈模式（每 12 秒全自動輪播）
+    const LIGHT_MODES = ["SPIRAL", "WAVE", "BREATH"];
+    let lightModeIndex = 0;
+    let lightAutoTimer = 0;
+
+    // 聖誕老公公巡航、賀卡與空投禮物狀態
     let santaActive = false;
+    let santaPlayed = false;
     let santaTimer = 0;
-    let santaCooldown = 0;
     const sleighTrail = [];
     const fallingGifts = [];
     const landedGifts = [];
@@ -598,236 +1047,109 @@
       { box: "#f97316", ribbon: "#fef08a" }
     ];
 
-    // 內建 Web Audio 背景音樂，不需外部 MP3
+    // 內建 Web Audio 背景音樂（開頁自動嘗試 + 首次點擊/觸控畫面自動解鎖播放）
+    const MUSIC_VOLUME = 0.35;
     let audioCtx = null, masterGain = null, musicTimer = null, musicPlaying = false;
     let musicStep = 0, nextNoteTime = 0;
     const melody = [76,76,76,null,76,76,76,null,76,79,72,74,76,null,null,null,77,77,77,77,77,76,76,76,76,74,74,76,74,79,null,null];
     const bassLine = [48,55,53,55,48,55,53,55];
     const stepSeconds = 60 / 108 / 2;
     const midiHz = n => 440 * Math.pow(2, (n - 69) / 12);
+
     async function ensureAudio() {
       const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) throw new Error("Web Audio not supported");
+      if (!AC) return false;
       if (!audioCtx) {
-        audioCtx = new AC(); masterGain = audioCtx.createGain();
-        masterGain.gain.value = Number(volumeSlider.value) / 100 * 0.38;
+        audioCtx = new AC();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = MUSIC_VOLUME * 0.38;
         masterGain.connect(audioCtx.destination);
       }
       if (audioCtx.state === "suspended") await audioCtx.resume();
       return audioCtx.state === "running";
     }
-    function voice(note, when, duration, level, type="triangle") {
+
+    function voice(note, when, duration, level, type = "triangle") {
       if (note == null || !audioCtx) return;
-      const o=audioCtx.createOscillator(), g=audioCtx.createGain();
-      o.type=type; o.frequency.setValueAtTime(midiHz(note),when);
-      g.gain.setValueAtTime(0.0001,when); g.gain.exponentialRampToValueAtTime(level,when+0.018);
-      g.gain.exponentialRampToValueAtTime(0.0001,when+duration);
-      o.connect(g).connect(masterGain); o.start(when); o.stop(when+duration+0.04);
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(midiHz(note), when);
+      g.gain.setValueAtTime(0.0001, when);
+      g.gain.exponentialRampToValueAtTime(level, when + 0.018);
+      g.gain.exponentialRampToValueAtTime(0.0001, when + duration);
+      o.connect(g).connect(masterGain);
+      o.start(when);
+      o.stop(when + duration + 0.04);
     }
+
     function scheduleMusic() {
       if (!musicPlaying || !audioCtx) return;
       while (nextNoteTime < audioCtx.currentTime + 0.12) {
-        const n=melody[musicStep%melody.length];
-        voice(n,nextNoteTime,stepSeconds*0.82,0.13,"triangle");
-        if (musicStep%4===0) voice(bassLine[Math.floor(musicStep/4)%bassLine.length],nextNoteTime,stepSeconds*3.2,0.065,"sine");
-        musicStep++; nextNoteTime += stepSeconds;
+        const n = melody[musicStep % melody.length];
+        voice(n, nextNoteTime, stepSeconds * 0.82, 0.13, "triangle");
+        if (musicStep % 4 === 0) {
+          voice(bassLine[Math.floor(musicStep / 4) % bassLine.length], nextNoteTime, stepSeconds * 3.2, 0.065, "sine");
+        }
+        musicStep++;
+        nextNoteTime += stepSeconds;
       }
     }
+
     async function startMusic() {
       if (musicPlaying) return;
       try {
-        if (!await ensureAudio()) throw new Error("Audio locked");
-        musicPlaying=true; nextNoteTime=audioCtx.currentTime+0.04;
-        musicBtn.textContent="暫停音樂"; musicBtn.setAttribute("aria-pressed","true");
-        scheduleMusic(); musicTimer=setInterval(scheduleMusic,50);
-      } catch(e) { statsEl.textContent=`AUDIO ERROR: ${e.message}`; }
-    }
-    function stopMusic() {
-      musicPlaying=false; if(musicTimer!==null) clearInterval(musicTimer); musicTimer=null;
-      musicBtn.textContent="播放音樂"; musicBtn.setAttribute("aria-pressed","false");
-    }
-    async function giftChime(note=84) {
-      try { if(!await ensureAudio()) return; const n=audioCtx.currentTime; voice(note,n,0.22,0.08,"sine"); voice(note+7,n+0.06,0.28,0.05,"triangle"); } catch(_){}
-    }
-    musicBtn.addEventListener("click",()=>musicPlaying?stopMusic():startMusic());
-    volumeSlider.addEventListener("input",()=>{ if(masterGain&&audioCtx) masterGain.gain.setTargetAtTime(Number(volumeSlider.value)/100*0.38,audioCtx.currentTime,0.025); });
-
-    // 指定字元集點陣祝賀詞
-    const FONT = {
-      A:["01110","10001","10001","11111","10001","10001","10001"],
-      C:["01111","10000","10000","10000","10000","10000","01111"],
-      E:["11111","10000","10000","11110","10000","10000","11111"],
-      H:["10001","10001","10001","11111","10001","10001","10001"],
-      I:["11111","00100","00100","00100","00100","00100","11111"],
-      M:["10001","11011","10101","10101","10001","10001","10001"],
-      P:["11110","10001","10001","11110","10000","10000","10000"],
-      R:["11110","10001","10001","11110","10100","10010","10001"],
-      S:["01111","10000","10000","01110","00001","00001","11110"],
-      T:["11111","00100","00100","00100","00100","00100","00100"],
-      X:["10001","10001","01010","00100","01010","10001","10001"],
-      Y:["10001","10001","01010","00100","00100","00100","00100"]
-    };
-    // SINTEK 公司賀卡：畫面仍只輸出指定符號，文字輪廓由符號點陣組合
-    const cardCanvas = document.createElement("canvas");
-    const cardCtx = cardCanvas.getContext("2d", { willReadFrequently: true });
-    const cardCache = new Map();
-
-    function buildSymbolText(text, targetWidth, targetHeight, fontFamily) {
-      const key = `${text}|${targetWidth}|${targetHeight}|${fontFamily}`;
-      if (cardCache.has(key)) return cardCache.get(key);
-      cardCanvas.width = 900;
-      cardCanvas.height = 120;
-      cardCtx.clearRect(0, 0, cardCanvas.width, cardCanvas.height);
-      cardCtx.fillStyle = "#fff";
-      cardCtx.textAlign = "center";
-      cardCtx.textBaseline = "middle";
-      let fontSize = 92;
-      cardCtx.font = `900 ${fontSize}px ${fontFamily}`;
-      while (cardCtx.measureText(text).width > 840 && fontSize > 28) {
-        fontSize -= 2;
-        cardCtx.font = `900 ${fontSize}px ${fontFamily}`;
-      }
-      cardCtx.fillText(text, cardCanvas.width / 2, cardCanvas.height / 2 + 2);
-      const pixels = cardCtx.getImageData(0, 0, cardCanvas.width, cardCanvas.height).data;
-      const rows = [];
-      for (let ty = 0; ty < targetHeight; ty++) {
-        let row = "";
-        const y0 = Math.floor(ty * cardCanvas.height / targetHeight);
-        const y1 = Math.max(y0 + 1, Math.floor((ty + 1) * cardCanvas.height / targetHeight));
-        for (let tx = 0; tx < targetWidth; tx++) {
-          const x0 = Math.floor(tx * cardCanvas.width / targetWidth);
-          const x1 = Math.max(x0 + 1, Math.floor((tx + 1) * cardCanvas.width / targetWidth));
-          let hits = 0, samples = 0;
-          for (let y = y0; y < y1; y += 2) {
-            for (let x = x0; x < x1; x += 2) {
-              if (pixels[(y * cardCanvas.width + x) * 4 + 3] > 70) hits++;
-              samples++;
-            }
-          }
-          row += hits / Math.max(1, samples) > 0.075 ? "1" : "0";
-        }
-        rows.push(row);
-      }
-      cardCache.set(key, rows);
-      return rows;
+        if (!await ensureAudio()) return;
+        musicPlaying = true;
+        nextNoteTime = audioCtx.currentTime + 0.04;
+        scheduleMusic();
+        musicTimer = setInterval(scheduleMusic, 50);
+        removeAudioUnlockListeners();
+      } catch (_) {}
     }
 
-    // 公司賀卡改為分頁顯示，每次只顯示一行，避免四行文字互相覆蓋樹頂
-    const COMPANY_CARD_PAGES = [
-      // 中文拆成兩頁，提高每個中文字的點陣解析度
-      { text: "鑫達懋業", width: 72, height: 15, color: "#fde047", font: '"Microsoft JhengHei", "Noto Sans TC", sans-serif' },
-      { text: "股份有限公司", width: 86, height: 15, color: "#fde047", font: '"Microsoft JhengHei", "Noto Sans TC", sans-serif' },
-      { text: "SINTEK", width: 58, height: 12, color: "#67e8f9", font: 'Arial, sans-serif' },
-      { text: "MERRY CHRISTMAS", width: 94, height: 12, color: "#f8fafc", font: 'Arial, sans-serif' },
-      { text: "HAPPY NEW YEAR 2027", width: 108, height: 12, color: "#fda4af", font: 'Arial, sans-serif' }
-    ];
+    async function giftChime(note = 84) {
+      if (!musicPlaying) return;
+      try {
+        if (!await ensureAudio()) return;
+        const n = audioCtx.currentTime;
+        voice(note, n, 0.22, 0.08, "sine");
+        voice(note + 7, n + 0.06, 0.28, 0.05, "triangle");
+      } catch (_) {}
+    }
 
-    function drawBanner(charBuf, colorBuf, progress) {
-      if (progress <= 0 || !santaActive) return;
-
-      // 依雪橇時間分成四頁，最後祝詞不再和其他文字重疊
-      const greetingTime = Math.max(0, santaTimer - 8.4);
-      const pageDuration = 1.48;
-      const pageIndex = Math.min(COMPANY_CARD_PAGES.length - 1, Math.floor(greetingTime / pageDuration));
-      const page = COMPANY_CARD_PAGES[pageIndex];
-      const localTime = greetingTime - pageIndex * pageDuration;
-      const fadeIn = Math.min(1, localTime / 0.38);
-      const fadeOut = Math.min(1, Math.max(0, (pageDuration - localTime) / 0.38));
-      const visibility = Math.min(fadeIn, fadeOut);
-      if (visibility <= 0) return;
-
-      const bitmap = buildSymbolText(page.text, page.width, page.height, page.font);
-      const startX = Math.floor((COLS - page.width) / 2);
-      const startY = 3;
-      const frameLeft = Math.max(1, startX - 3);
-      const frameRight = Math.min(COLS - 2, startX + page.width + 2);
-      const frameTop = startY - 2;
-      const frameBottom = startY + page.height + 1;
-
-      // 清空賀卡專用區，避免樹、雪橇、星塵穿過文字
-      for (let y = Math.max(0, frameTop); y <= Math.min(ROWS - 1, frameBottom); y++) {
-        for (let x = frameLeft; x <= frameRight; x++) {
-          const idx = y * COLS + x;
-          charBuf[idx] = " ";
-          colorBuf[idx] = "#ffffff";
-        }
-      }
-
-      // 簡潔邊框，不再使用整片閃爍星點
-      for (let x = frameLeft; x <= frameRight; x++) {
-        const topIdx = frameTop * COLS + x;
-        const bottomIdx = frameBottom * COLS + x;
-        charBuf[topIdx] = "*";
-        colorBuf[topIdx] = "#fde047";
-        charBuf[bottomIdx] = "*";
-        colorBuf[bottomIdx] = "#fde047";
-      }
-      for (let y = frameTop + 1; y < frameBottom; y++) {
-        const leftIdx = y * COLS + frameLeft;
-        const rightIdx = y * COLS + frameRight;
-        charBuf[leftIdx] = "*"; colorBuf[leftIdx] = "#fde047";
-        charBuf[rightIdx] = "*"; colorBuf[rightIdx] = "#fde047";
-      }
-
-      // 使用固定字元建立清楚筆畫；淡入時由左至右生成
-      const revealColumns = Math.floor(page.width * visibility);
-      for (let y = 0; y < bitmap.length; y++) {
-        for (let x = 0; x < Math.min(bitmap[y].length, revealColumns); x++) {
-          if (bitmap[y][x] !== "1") continue;
-          const px = startX + x;
-          const py = startY + y;
-          if (px < 0 || px >= COLS || py < 0 || py >= ROWS) continue;
-          const idx = py * COLS + px;
-          charBuf[idx] = "*";
-          colorBuf[idx] = page.color;
-        }
+    function unlockAudioOnGesture() {
+      if (!musicPlaying) {
+        startMusic();
       }
     }
 
-    function triggerSantaPass() {
-      santaActive = true;
-      santaTimer = 0;
-      droppedThisPass = 0;
+    function removeAudioUnlockListeners() {
+      document.removeEventListener("pointerdown", unlockAudioOnGesture);
+      document.removeEventListener("touchstart", unlockAudioOnGesture);
+      document.removeEventListener("keydown", unlockAudioOnGesture);
     }
 
-    function resetAll() {
-      greetingCard.classList.remove("is-visible");
-      greetingCard.setAttribute("aria-hidden", "true");
-      growProgress = 0;
-      growSlider.value = 0;
-      santaActive = false;
-      santaTimer = 0;
-      santaCooldown = 0;
-      sleighTrail.length = 0;
-      fallingGifts.length = 0;
-      landedGifts.length = 0;
-    }
+    document.addEventListener("pointerdown", unlockAudioOnGesture, { passive: true });
+    document.addEventListener("touchstart", unlockAudioOnGesture, { passive: true });
+    document.addEventListener("keydown", unlockAudioOnGesture);
 
-    replayBtn.addEventListener("click", () => { resetAll(); startMusic(); });
-    santaBtn.addEventListener("click", () => {
-      if (growProgress < 1) {
-        growProgress = 1;
-        growSlider.value = 100;
-      }
-      triggerSantaPass();
-      startMusic();
-    });
-
-    growSlider.addEventListener("input", (e) => {
-      isScrubbing = true;
-      growProgress = Number(e.target.value) / 100;
-    });
-    growSlider.addEventListener("change", () => {
-      isScrubbing = false;
-    });
+    startMusic();
 
     function easeOutCubic(t) {
       return 1 - Math.pow(1 - t, 3);
     }
 
+    function easeInOutCubic(t) {
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+
+    function smoothstep(edge0, edge1, x) {
+      const t = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0)));
+      return t * t * (3 - 2 * t);
+    }
+
     function spawnFallingGift(sx, sy, sz) {
       const palette = giftPalettes[(landedGifts.length + fallingGifts.length) % giftPalettes.length];
-      // 目標落在樹底圓盤外圍空地
       const targetAngle = rng() * Math.PI * 2;
       const targetRadius = 0.45 + rng() * 0.78;
       fallingGifts.push({
@@ -836,7 +1158,7 @@
         z: sz,
         tx: Math.cos(targetAngle) * targetRadius,
         tz: Math.sin(targetAngle) * targetRadius,
-        vy: -0.012,
+        vy: -0.014,
         spin: rng() * Math.PI * 2,
         boxColor: palette.box,
         ribbonColor: palette.ribbon,
@@ -845,7 +1167,6 @@
     }
 
     function addLandedGiftBox(cx, cz, size, boxColor, ribbonColor) {
-      // 最多保留 12 個落地禮物盒，避免畫面過擠
       if (landedGifts.length >= 22) {
         landedGifts.shift();
       }
@@ -881,33 +1202,71 @@
         return;
       }
       lastMobileFrame = now;
-      const dt = Math.min(0.05, Math.max(0, (now-lastFrame)/1000)); lastFrame=now;
+      const dt = Math.min(0.05, Math.max(0, (now - lastFrame) / 1000));
+      lastFrame = now;
       time += dt;
+      showTime += dt;
 
-      // 階段一：由下往上生長
-      if (!isScrubbing && growProgress < 1) {
-        growProgress = Math.min(1, growProgress + dt / 4.8);
-        growSlider.value = Math.round(growProgress * 100);
-        if (growProgress >= 1) {
-          santaCooldown = 0.6;
-        }
+
+      // 每 12 秒自動輪播燈效模式
+      lightAutoTimer += dt;
+      if (lightAutoTimer >= 12.0) {
+        lightAutoTimer = 0;
+        lightModeIndex = (lightModeIndex + 1) % LIGHT_MODES.length;
       }
 
-      // 階段二：樹長成並持續旋轉後，自動觸發聖誕老公公駕雪橇飛過樹頂
-      if (growProgress >= 1 && !santaActive) {
-        santaCooldown -= dt;
-        if (santaCooldown <= 0) {
-          triggerSantaPass();
+      // 第一幕（0 ~ 4.0s）：由下往上生長，3.4s 完成後短暫展示
+      growProgress = Math.min(1, showTime / 3.4);
+
+      // 第二幕（4.0s ~ 12.0s）：雪橇進場、樹前送禮、離場
+      if (!santaPlayed && showTime >= ACT2_START) {
+        santaPlayed = true;
+        santaActive = true;
+        santaTimer = 0;
+        droppedThisPass = 0;
+      }
+
+      // 第三幕（12.0s ~ 18.0s）：鏡頭平滑拉遠轉斜俯視，點陣排列 SINTEK-SG
+      const rawZoom = Math.min(1, Math.max(0, (showTime - ACT3_START) / ACT3_DURATION));
+      const zoomT = easeInOutCubic(rawZoom);
+      updateTechCode(dt, rawZoom);
+      const greetingVisible = rawZoom >= 0.58;
+      finalGreeting.classList.toggle("is-visible", greetingVisible);
+      finalGreeting.setAttribute("aria-hidden", greetingVisible ? "false" : "true");
+
+      // 平滑計算雪橇進離場權重（消除進離場瞬間跳動）
+      const santaWeight = santaActive
+        ? smoothstep(0.0, 1.15, santaTimer) * (1.0 - smoothstep(ACT2_DURATION - 1.25, ACT2_DURATION, santaTimer))
+        : 0.0;
+
+      // 攝影機距離、垂直抬升、俯仰角與旋轉角度連續阻尼插值
+      const baseCamDist = 3.65;
+      const targetCamDist = baseCamDist * (1 - zoomT) + 19.2 * zoomT;
+      const targetSkyLift = 0.0;
+      const basePitch = 0.20 + 0.035 * Math.sin(time * 0.38) * (1 - zoomT);
+      const targetPitch = basePitch * (1 - zoomT) + 1.20 * zoomT;
+
+      const damp = 1 - Math.exp(-dt * 6.2);
+      curCamDist += (targetCamDist - curCamDist) * damp;
+      curSkyLift += (targetSkyLift - curSkyLift) * damp;
+      curPitch += (targetPitch - curPitch) * damp;
+
+      if (showTime < ACT3_START) {
+        curYaw += dt * 1.32;
+      } else {
+        if (!act3YawLatched) {
+          act3YawLatched = true;
+          act3StartYaw = curYaw;
+          act3TargetYaw = Math.round(act3StartYaw / (Math.PI * 2)) * (Math.PI * 2);
         }
+        curYaw = act3StartYaw * (1 - zoomT) + act3TargetYaw * zoomT;
       }
 
       const easedGrow = easeOutCubic(growProgress);
       const activeTopY = Y0 + TREE_H * easedGrow;
 
-      // 鏡頭角度：雪橇出現時視角略微上揚並拉遠一點，容納上方天空
-      const skyLift = santaActive ? 0.14 : 0.0;
-      const yaw = time * 0.85;
-      const pitch = 0.20 + skyLift * 0.35 + 0.08 * Math.sin(time * 0.45);
+      const yaw = curYaw;
+      const pitch = curPitch;
       const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
       const cosP = Math.cos(pitch), sinP = Math.sin(pitch);
 
@@ -919,11 +1278,10 @@
 
       const aspect = 2.0;
       const fov = 2.65;
-      const camDist = santaActive ? 3.85 : 3.65;
+      const camDist = curCamDist;
 
       function project(px, py, pz) {
-        // 整體畫面在雪橇登場時稍微下移，讓樹頂上方有足夠夜空空間
-        const adjY = py - skyLift;
+        const adjY = py - curSkyLift;
 
         let x1 = px * cosY + pz * sinY;
         let z1 = -px * sinY + pz * cosY;
@@ -955,14 +1313,76 @@
         }
       }
 
-      // 繪製聖誕樹本體
+      // 繪製遠景夜空星點與偶發流星
+      const skyFade = 1 - smoothstep(0.1, 0.6, zoomT);
+      if (skyFade > 0.05) {
+        for (let i = 0; i < skyStars.length; i++) {
+          const st = skyStars[i];
+          const twinkle = 0.5 + 0.5 * Math.sin(time * 2.2 + st.phase);
+          if (twinkle < 0.25 || rng() > skyFade + 0.35) continue;
+          putPixel(st.x, st.y, st.z, twinkle > 0.78 ? "*" : st.glyph, twinkle > 0.78 ? st.color : "#475569");
+        }
+      }
+
+      if (!meteorActive) {
+        meteorCooldown -= dt;
+        if (meteorCooldown <= 0 && growProgress > 0.45 && zoomT < 0.2) {
+          meteorActive = true;
+          meteorTimer = 0;
+          const fromLeft = rng() > 0.5;
+          meteorStart = {
+            x: fromLeft ? -1.95 : 1.95,
+            y: Y1 + 0.65 + rng() * 0.35,
+            z: -1.45
+          };
+          meteorDir = {
+            dx: fromLeft ? 3.2 : -3.2,
+            dy: -0.85
+          };
+        }
+      } else {
+        meteorTimer += dt;
+        const mDur = 0.95;
+        const mt = meteorTimer / mDur;
+        if (mt >= 1) {
+          meteorActive = false;
+          meteorCooldown = 6.5 + rng() * 4.5;
+        } else {
+          for (let seg = 0; seg < 6; seg++) {
+            const st = Math.max(0, mt - seg * 0.032);
+            const mx = meteorStart.x + meteorDir.dx * st;
+            const my = meteorStart.y + meteorDir.dy * st;
+            putPixel(
+              mx,
+              my,
+              meteorStart.z,
+              seg === 0 ? "*" : (seg < 3 ? "~" : "-"),
+              seg === 0 ? "#fef08a" : (seg < 3 ? "#7dd3fc" : "#1e3a8a")
+            );
+          }
+        }
+      }
+
+      // 繪製中央主聖誕樹（第三幕同步縮小至與迷你樹一致，精準嵌入中央 'E' 的中心節點）
+      const activeLightMode = LIGHT_MODES[lightModeIndex];
+      const propVisibility = 1 - smoothstep(0.0, 0.45, zoomT);
+      const mainTreeRadiusScale = 1.0 * (1 - zoomT) + 0.125 * zoomT;
+      const mainTreeHeightScale = 1.0 * (1 - zoomT) + 0.175 * zoomT;
+
       for (let i = 0; i < points.length; i++) {
         const p = points[i];
+        const mainTreeFade=smoothstep(0.66,0.94,zoomT);
+        if(mainTreeFade>((i*37)%101)/100 && p.type!=="star") continue;
 
-        if (p.type !== "base" && p.y > activeTopY) continue;
+        if ((p.type === "base" || p.type === "prop") && propVisibility <= 0.02) continue;
+        if (p.type !== "base" && p.type !== "prop" && p.y > activeTopY) continue;
         if (p.type === "star" && growProgress < 0.96) continue;
 
-        const proj = project(p.x, p.y, p.z);
+        const px = p.x * mainTreeRadiusScale;
+        const py = Y0 + (p.y - Y0) * mainTreeHeightScale;
+        const pz = p.z * mainTreeRadiusScale;
+
+        const proj = project(px, py, pz);
         if (!proj) continue;
 
         const { sx, sy, z } = proj;
@@ -970,8 +1390,15 @@
 
         const idx = sy * COLS + sx;
         const decorationPriority = p.type === "light" || p.type === "garland" || p.type === "star";
-        if (decorationPriority || z > zBuf[idx]) {
-          zBuf[idx] = decorationPriority ? Math.max(zBuf[idx], z + 0.35) : z;
+        const crownBias = p.type === "foliage"
+          ? ((crownLayers - 1 - (p.crownLayer ?? 9)) * 0.010
+            + (p.crownRole === "overhang" ? 0.075 : 0)
+            + (p.crownRole === "shadow" ? -0.030 : 0))
+          : 0;
+        const trunkBias = p.type === "trunk" && p.y < Y0 + 0.10 ? 0.30 : 0;
+        const effectiveZ = z + crownBias + trunkBias;
+        if (decorationPriority || effectiveZ > zBuf[idx]) {
+          zBuf[idx] = decorationPriority ? Math.max(zBuf[idx], effectiveZ + 0.35) : effectiveZ;
 
           if (p.type === "star") {
             charBuf[idx] = p.glyph;
@@ -980,10 +1407,20 @@
             charBuf[idx] = p.glyph;
             colorBuf[idx] = p.color;
           } else if (p.type === "light") {
-            const blink = 0.5 + 0.5 * Math.sin(time * 2.8 + p.phase);
             charBuf[idx] = p.glyphBright;
-            colorBuf[idx] = blink > 0.42 ? p.color : "#94a3b8";
-          } else if (p.type === "trunk") {
+            if (activeLightMode === "SPIRAL") {
+              const spiralWave = Math.sin(p.heightFrac * 18.0 + p.angleNorm * 2.0 - time * 5.2);
+              const dynCol = ornamentColors[(p.colorIndex + Math.floor(time * 2.2)) % ornamentColors.length];
+              colorBuf[idx] = spiralWave > -0.15 ? dynCol : "#334155";
+            } else if (activeLightMode === "WAVE") {
+              const wave = Math.sin(p.heightFrac * 14.0 - time * 6.0);
+              const dynCol = ornamentColors[(Math.floor(p.heightFrac * 9 + time * 3.0)) % ornamentColors.length];
+              colorBuf[idx] = wave > 0.0 ? dynCol : "#64748b";
+            } else {
+              const blink = 0.5 + 0.5 * Math.sin(time * 2.8 + p.phase);
+              colorBuf[idx] = blink > 0.42 ? p.color : "#94a3b8";
+            }
+          } else if (p.type === "trunk" || p.type === "prop") {
             charBuf[idx] = p.glyph;
             colorBuf[idx] = p.color;
           } else if (p.type === "base") {
@@ -1005,31 +1442,73 @@
         }
       }
 
-      // 更新並繪製聖誕老公公雪橇（在樹頂上方天空繞弧線飛過）
+      // 第三幕：聖誕夜底圖＋清晰 7x9 SINTEK-SG
+      if(rawZoom>0.04){
+        const reveal=easeInOutCubic(Math.min(1,rawZoom/0.74));
+        const nameW=FORMATION_TEXT.length*FORMATION_CELL_W+(FORMATION_TEXT.length-1)*FORMATION_GAP;
+        const x0=Math.floor((COLS-nameW)/2), y0=mobileMode?22:20, x1=x0+nameW-1, y1=y0+FORMATION_CELL_H-1;
+        // 暗松綠／冰藍光暈
+        for(let y=y0-5;y<=y1+8;y++)for(let x=x0-7;x<=x1+7;x++){
+          if(x<0||x>=COLS||y<0||y>=ROWS)continue;
+          const nx=(x-(x0+x1)/2)/(nameW*.62),ny=(y-(y0+y1)/2)/12,d=nx*nx+ny*ny,h=((x*17+y*31)%97)/97;
+          if(d<1&&h<(1-d)*.14*reveal){const q=y*COLS+x;if(charBuf[q]===" "){charBuf[q]=h<.035?"*":".";colorBuf[q]=d<.42?"#14532d":"#0c4a6e";}}
+        }
+        // 外圍星空，名稱區內禁止雜點
+        const sc=mobileMode?34:62;
+        for(let k=0;k<sc;k++){const x=(k*47+13)%COLS,y=(k*29+7)%Math.max(1,ROWS-10);if(x>=x0-2&&x<=x1+2&&y>=y0-2&&y<=y1+2)continue;const q=y*COLS+x;if(charBuf[q]===" "){charBuf[q]=k%4===0?"*":".";colorBuf[q]=k%5===0?"#fef9c3":"#64748b";}}
+        // 雪地與淡綠倒影
+        const snowTop=mobileMode?44:43;
+        for(let y=snowTop;y<Math.min(ROWS-3,snowTop+6);y++)for(let x=3;x<COLS-3;x++){const h=((x*19+y*23)%101)/101;if(h>.33+(y-snowTop)*.085)continue;const q=y*COLS+x;if(charBuf[q]===" "){charBuf[q]=y===snowTop?"~":(h<.1?"_":".");colorBuf[q]=y===snowTop?"#dbeafe":"#93c5fd";}}
+        for(let x=x0;x<=x1;x+=3){const q=(snowTop+1)*COLS+x;charBuf[q]="~";colorBuf[q]="#166534";}
+        // 中央向外生成固定亮綠字樣
+        const cx=(x0+x1)/2;
+        for(let ci=0;ci<FORMATION_TEXT.length;ci++){const rows=FONT_7X9[FORMATION_TEXT[ci]],bx=x0+ci*(FORMATION_CELL_W+FORMATION_GAP);if(!rows)continue;
+          for(let ry=0;ry<FORMATION_CELL_H;ry++)for(let rx=0;rx<FORMATION_CELL_W;rx++){if(rows[ry][rx]!=="1")continue;const x=bx+rx,y=y0+ry,dist=Math.abs(x-cx)/Math.max(1,nameW*.5);if(smoothstep(dist*.58,dist*.58+.30,reveal)<=.02)continue;const q=y*COLS+x;charBuf[q]=(rx+ry)%7===0?"@":"#";colorBuf[q]=(rx===0||ry===0)?"#bbf7d0":"#4ade80";if(x+1<COLS&&y+1<ROWS){const sh=(y+1)*COLS+x+1;if(charBuf[sh]===" "){charBuf[sh]="#";colorBuf[sh]="#166534";}}}
+        }
+      }
+      // 路標牌正面朝向鏡頭時寫入 SINTEK 標示
+      if (cosY > 0.25 && propVisibility > 0.25) {
+        const signAnchor = project(0.92, Y0 + 0.38, 0.26);
+        if (signAnchor) {
+          const label = "SINTEK";
+          const startCol = signAnchor.sx - Math.floor(label.length / 2);
+          for (let c = 0; c < label.length; c++) {
+            const tx = startCol + c;
+            const ty = signAnchor.sy;
+            if (tx >= 0 && tx < COLS && ty >= 0 && ty < ROWS) {
+              const sIdx = ty * COLS + tx;
+              if (signAnchor.z + 0.12 >= zBuf[sIdx]) {
+                zBuf[sIdx] = signAnchor.z + 0.12;
+                charBuf[sIdx] = label[c];
+                colorBuf[sIdx] = "#67e8f9";
+              }
+            }
+          }
+        }
+      }
+
+      // 第二幕：更新並繪製聖誕老公公雪橇（5.0s 加快單次完整巡航）
       if (santaActive) {
-        // 慢速進場、樹前展示發禮物、再加速離場
         santaTimer += dt;
-        const totalSantaTime = 18.0;
-        const u = Math.min(1, santaTimer / totalSantaTime);
-        let sx, sy, sz, local;
-        if (santaTimer < 4.0) {
+        let sx, sy, sz, local, santaPhase;
+        if (santaTimer < 1.8) {
           santaPhase = "APPROACHING";
-          local = easeOutCubic(santaTimer / 4.0);
-          sx = -2.25 + local * 1.65;
+          local = easeOutCubic(santaTimer / 1.8);
+          sx = -2.35 + local * 1.75;
           sy = Y1 + 0.78 - local * 0.28;
           sz = -0.15 + local * 1.22;
-        } else if (santaTimer < 14.0) {
-          santaPhase = santaTimer < 11.8 ? "DELIVERING" : "GREETING";
-          local = (santaTimer - 4.0) / 10.0;
+        } else if (santaTimer < 6.2) {
+          santaPhase = santaTimer < 5.45 ? "DELIVERING" : "GREETING";
+          local = (santaTimer - 1.8) / 4.4;
           sx = -0.60 + local * 1.15;
           sy = Y1 + 0.50 + Math.sin(time * 4) * 0.035;
           sz = 1.78 + Math.sin(local * Math.PI) * 0.16;
         } else {
           santaPhase = "DEPARTING";
-          local = easeOutCubic((santaTimer - 14.0) / 4.0);
-          sx = 0.55 + local * 1.85;
-          sy = Y1 + 0.50 + local * 0.48;
-          sz = 1.78 - local * 1.65;
+          local = easeOutCubic(Math.min(1, (santaTimer - 6.2) / 1.8));
+          sx = 0.55 + local * 2.15;
+          sy = Y1 + 0.50 + local * 0.55;
+          sz = 1.78 - local * 1.85;
         }
         const dx = santaPhase === "DELIVERING" || santaPhase === "GREETING" ? 1.15 : 1.85;
         const dz = santaPhase === "APPROACHING" ? 1.22 : santaPhase === "DEPARTING" ? -1.15 : 0.12;
@@ -1044,25 +1523,29 @@
           putPixel(wx, wy, wz, sp.glyph, sp.color);
         }
         if (Math.random() < 0.85) {
-          sleighTrail.push({ x:sx-0.35*cosH+(rng()-0.5)*0.12, y:sy-0.05+(rng()-0.5)*0.08, z:sz-0.35*sinH+(rng()-0.5)*0.12, life:1, glyph:pickFrom(["*","~","^","?"]) });
+          sleighTrail.push({
+            x: sx - 0.35 * cosH + (rng() - 0.5) * 0.12,
+            y: sy - 0.05 + (rng() - 0.5) * 0.08,
+            z: sz - 0.35 * sinH + (rng() - 0.5) * 0.12,
+            life: 1,
+            glyph: pickFrom(["*", "~", "^", "?"])
+          });
         }
-        const dropTimes = [4.65, 5.25, 5.85, 6.45, 7.05, 7.65, 8.25, 8.85, 9.45, 10.05, 10.65, 11.25, 11.85, 12.45];
+        const dropTimes = [2.10, 2.52, 2.94, 3.36, 3.78, 4.20, 4.62, 5.04, 5.46, 5.88];
         if (droppedThisPass < dropTimes.length && santaTimer >= dropTimes[droppedThisPass]) {
           spawnFallingGift(sx, sy, sz);
           droppedThisPass++;
           giftChime(79 + droppedThisPass);
         }
-        if (santaTimer >= totalSantaTime) {
+        if (santaTimer >= ACT2_DURATION) {
           santaActive = false;
-          santaPhase = "NEXT PASS";
-          santaCooldown = 5.5;
         }
       }
 
       // 更新並繪製雪橇星塵尾跡
       for (let i = sleighTrail.length - 1; i >= 0; i--) {
         const tr = sleighTrail[i];
-        tr.life -= 0.025;
+        tr.life -= 0.028;
         tr.y -= 0.002;
         if (tr.life <= 0) {
           sleighTrail.splice(i, 1);
@@ -1075,16 +1558,14 @@
       // 更新並繪製空中降落中的禮物盒
       for (let i = fallingGifts.length - 1; i >= 0; i--) {
         const g = fallingGifts[i];
-        g.vy -= 0.00045; // 重力加速
+        g.vy -= 0.00075;
         g.y += g.vy;
-        g.x += (g.tx - g.x) * 0.035;
-        g.z += (g.tz - g.z) * 0.035;
-        g.spin += 0.12;
+        g.x += (g.tx - g.x) * 0.05;
+        g.z += (g.tz - g.z) * 0.05;
+        g.spin += 0.14;
 
-        // 降落尾跡
         putPixel(g.x, g.y + 0.12, g.z, "~", "#fef08a");
 
-        // 繪製小型降落禮物盒
         const r = g.size * 0.45;
         const c = Math.cos(g.spin) * r;
         const s = Math.sin(g.spin) * r;
@@ -1093,7 +1574,6 @@
         putPixel(g.x - c, g.y, g.z - s, "#", g.boxColor);
         putPixel(g.x, g.y + r * 0.8, g.z, "*", g.ribbonColor);
 
-        // 觸地轉換為樹底固定禮物盒
         if (g.y <= Y0 + 0.05) {
           addLandedGiftBox(g.tx, g.tz, g.size, g.boxColor, g.ribbonColor);
           fallingGifts.splice(i, 1);
@@ -1101,45 +1581,46 @@
       }
 
       // 繪製已降落並堆積在樹底的禮物盒
-      for (let b = 0; b < landedGifts.length; b++) {
-        const boxPts = landedGifts[b];
-        for (let k = 0; k < boxPts.length; k++) {
-          const bp = boxPts[k];
-          putPixel(bp.x, bp.y, bp.z, bp.glyph, bp.color);
+      if (propVisibility > 0.05) {
+        for (let b = 0; b < landedGifts.length; b++) {
+          const boxPts = landedGifts[b];
+          for (let k = 0; k < boxPts.length; k++) {
+            const bp = boxPts[k];
+            putPixel(bp.x, bp.y, bp.z, bp.glyph, bp.color);
+          }
         }
       }
 
-      // 雪花
+      // 雪花（第三幕擴大飄雪範圍覆蓋整個 SINTEK-SG 陣列）
+      const snowSpread = 3.6 + zoomT * 9.5;
       for (let i = 0; i < snow.length; i++) {
         const s = snow[i];
         s.y -= s.speed;
         s.x += Math.sin(time * 1.5 + s.drift) * 0.004;
         if (s.y < Y0 - 0.25) {
           s.y = Y1 + 0.85;
-          s.x = (rng() - 0.5) * 3.6;
+          s.x = (rng() - 0.5) * snowSpread;
+          s.z = (rng() - 0.5) * (3.6 + zoomT * 3.5);
         }
-        putPixel(s.x, s.y, s.z, s.glyph, "#f8fafc");
+        const snowProj=project(s.x,s.y,s.z);
+        const blockSnow=rawZoom>.52&&snowProj&&snowProj.sx>=17&&snowProj.sx<=103&&snowProj.sy>=17&&snowProj.sy<=33;
+        if(!blockSnow)putPixel(s.x,s.y,s.z,s.glyph,"#f8fafc");
       }
 
-      // 雪地反光層：樹完成後逐步浮現，遠離中心亮度降低
-      if (growProgress > 0.70) {
-        const reveal = Math.min(1, (growProgress - 0.70) / 0.30);
+      // 雪地反光層
+      if (growProgress > 0.70 && propVisibility > 0.05) {
+        const reveal = Math.min(1, (growProgress - 0.70) / 0.30) * propVisibility;
         for (let i = 0; i < groundGlow.length; i++) {
           const g = groundGlow[i];
-          if (rng() > reveal * 0.94) continue;
+          if (g.threshold > reveal) continue;
           const pulse = 0.5 + 0.5 * Math.sin(time * 1.8 + g.phase);
           putPixel(g.x, g.y, g.z, pulse > 0.62 ? g.glyph : ".", g.color);
         }
       }
 
-
-      // 階段三祝賀詞：只使用指定字元集
-      const bannerProgress = santaActive && santaTimer >= 8.4 && santaTimer <= 16.1
-        ? Math.min(1, (santaTimer-8.4)/1.0) : 0;
-      // V2.1.1：祝詞改用一般 HTML 文字，不再寫入 ASCII 畫布
-      greetingCard.classList.toggle("is-visible", bannerProgress > 0);
-      greetingCard.setAttribute("aria-hidden", bannerProgress > 0 ? "false" : "true");
-
+      // 官網 QR Code 固定於右上角；祝詞卡已移除
+      qrCard.classList.add("is-visible");
+      qrCard.setAttribute("aria-hidden", "false");
       // 輸出 HTML 字串
       let out = "";
       for (let r = 0; r < ROWS; r++) {
@@ -1160,12 +1641,6 @@
       }
 
       canvasEl.innerHTML = out;
-
-      const pct = Math.round(growProgress * 100);
-      const degYaw = Math.round(((yaw * 180) / Math.PI) % 360);
-      const santaState = santaActive ? santaPhase : growProgress >= 1 ? "NEXT PASS" : "STANDBY";
-      statsEl.textContent = `GROW: ${pct}% | ROT: ${degYaw}deg | SANTA: ${santaState} | GIFTS: ${landedGifts.length} | DROP: ${droppedThisPass}/14`;
-
       requestAnimationFrame(render);
     }
 
